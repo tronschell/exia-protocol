@@ -5,6 +5,8 @@
   "description": "An exia.json file, version 1 or 2. Rules JSON Schema can't express (unique field ids, template references, when references) are listed in SPEC.md section 8 and checked by the reference validator.",
   "type": "object",
   "required": ["exia", "id", "name", "version", "items"],
+  "if": { "properties": { "exia": { "const": 1 } } },
+  "then": { "properties": { "items": { "items": { "properties": { "config": { "additionalProperties": { "type": ["string", "boolean", "integer"] } } } } } } },
   "properties": {
     "$schema": { "type": "string" },
     "exia": {
