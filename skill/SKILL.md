@@ -26,11 +26,20 @@ below doesn't cover the case.
    package's `fields`. Templates `{{fieldId}}` carry answers into `url`, `key` and `config`.
    - API keys and tokens: `secret`, `required: true` if the item can't work without it, plus a `link`
      field titled like "Get an API Key" pointing at the page where the person makes one.
-   - On/off options: `toggle`. One of several: `choice` with `options`.
+   - On/off options: `toggle`. One of several: `choice` with `options`. Several at once (languages, providers):
+     `multi` with `options`, which needs `"exia": 2`.
+   - The person's debrid service, each service's key, languages and Hide CAM and TS: add `shared`
+     (`debrid.service`, `debrid.realdebrid` and the like, `languages`, `hide-cam`) so Exia fills them in from its
+     own settings and asks them once across packages (SPEC.md 3.3). Give a `debrid.service` option whose value
+     isn't the canonical id a `shared` (`{ "value": "torrent", "title": "None", "shared": "none" }`).
+   - Addons that don't read the SDK's JSON config: `encoding` `pipe` (Torrentio style `a=1|b=2`), `base64`
+     (Comet style) or `post` with `post: { url, field }` (MediaFusion style), with `"exia": 2` (SPEC.md 2.2.1).
+   - List fields from most used to least: Exia shows the first five and folds the rest behind Show All.
    - A personal addon link: `text` with `format: "url"`, and `"url": "{{thatField}}"` on the addon.
    - Sign-in: `login` with a `url` containing `{{callback}}`; the page redirects to the callback with
      `?token=…`.
-   - Show a field only sometimes: `when: { "otherField": value }` (other field must be an earlier toggle or choice).
+   - Show a field only sometimes: `when: { "otherField": value }` (other field must be an earlier toggle, choice or
+     multi). In `config`, `{ "$when": { … }, "$value": … }` includes a value only while the condition holds.
    - If an item's `url` has templates, add `probe`: a URL without templates that answers now (for an addon,
      usually its plain `https://host/manifest.json`), so Exia can show it's reachable and its icon before
      the person types anything.
