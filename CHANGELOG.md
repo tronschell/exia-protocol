@@ -2,6 +2,20 @@
 
 Changes to the protocol (SPEC.md) and the `exia-package` tools. Protocol version stays `exia: 1` unless noted.
 
+## 1.2.0 - Unreleased
+
+### Added
+- Protocol version 2 (`exia: 2`), for packages that use any of the following; everything in version 1 still works.
+- `multi` fields: several options on at once, such as languages, given to the addon as a list or joined text.
+- `shared` on fields and options: the debrid service, each service's key, languages and Hide CAM and TS are the
+  person's own Exia settings, filled in from them, saved back, and asked once when several packages are set up
+  together. Allowed in version 1 packages too.
+- Addon `encoding`: `pipe` (Torrentio), `base64` (Comet) and `post` (MediaFusion) besides the SDK's.
+- Lists, objects and `$when` in addon `config`.
+- Install links with several `url`s, in the order to try them, plus `title`, `season`, `episode` and `chapter`.
+- `render()` returns the request to make for `post` addons, and `finish()` makes it; `validate()` checks the new
+  rules and says when a package needs `"exia": 2`.
+
 ## 1.1.0 - 2026-11-17
 
 ### Added

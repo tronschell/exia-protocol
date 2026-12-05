@@ -56,7 +56,7 @@ per item that has fields, then installs everything at once. If one item fails, n
 
 | Path | What |
 | ---- | ---- |
-| [`SPEC.md`](SPEC.md) | The protocol, version 1 |
+| [`SPEC.md`](SPEC.md) | The protocol, version 2 |
 | [`schema/`](schema/exia-package.schema.json) | JSON Schema (draft 2020-12) for editors and CI |
 | [`src/`](src/index.js) | Reference validator and renderer, no dependencies |
 | [`bin/`](bin/exia-package.js) | `exia-package` command line tool ([npm](https://www.npmjs.com/package/exia-package)) |

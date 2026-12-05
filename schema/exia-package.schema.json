@@ -2,12 +2,15 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/tronschell/exia-protocol/main/schema/exia-package.schema.json",
   "title": "Exia package",
-  "description": "An exia.json file, version 1. Rules JSON Schema can't express (unique field ids, template references, when references) are listed in SPEC.md section 8 and checked by the reference validator.",
+  "description": "An exia.json file, version 1 or 2. Rules JSON Schema can't express (unique field ids, template references, when references) are listed in SPEC.md section 8 and checked by the reference validator.",
   "type": "object",
   "required": ["exia", "id", "name", "version", "items"],
   "properties": {
     "$schema": { "type": "string" },
-    "exia": { "const": 1, "description": "Protocol version." },
+    "exia": {
+      "enum": [1, 2],
+      "description": "Protocol version. 2 is needed for multi fields, addon encoding other than sdk, nested config and $when."
+    },
     "id": {
       "type": "string",
       "maxLength": 100,
@@ -60,6 +63,44 @@
         ]
       }
     },
+    "shared": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "description": "The Exia setting this field stands for: debrid.service (choice), debrid.<service> (secret), languages (multi), hide-cam (toggle). Other values are plain fields."
+    },
+    "option": {
+      "type": "object",
+      "required": ["value", "title"],
+      "properties": {
+        "value": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "title": { "$ref": "#/$defs/title" },
+        "shared": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "What this option stands for when the field is shared: a debrid service id or an ISO 639-1 code. Default: value."
+        }
+      }
+    },
+    "configValue": {
+      "oneOf": [
+        { "type": ["string", "boolean", "integer"] },
+        { "type": "array", "items": { "$ref": "#/$defs/configValue" } },
+        {
+          "type": "object",
+          "required": ["$when", "$value"],
+          "additionalProperties": false,
+          "properties": { "$when": { "$ref": "#/$defs/when" }, "$value": { "$ref": "#/$defs/configValue" } }
+        },
+        {
+          "type": "object",
+          "not": { "required": ["$when"] },
+          "propertyNames": { "pattern": "^[A-Za-z0-9_.-]{1,64}$" },
+          "additionalProperties": { "$ref": "#/$defs/configValue" }
+        }
+      ]
+    },
     "fields": {
       "type": "array",
       "maxItems": 20,
@@ -69,7 +110,7 @@
       "type": "object",
       "required": ["type", "title"],
       "properties": {
-        "type": { "enum": ["text", "secret", "toggle", "choice", "login", "link"] },
+        "type": { "enum": ["text", "secret", "toggle", "choice", "multi", "login", "link"] },
         "title": { "$ref": "#/$defs/title" }
       },
       "allOf": [
@@ -82,7 +123,8 @@
               "required": { "type": "boolean" },
               "default": { "type": "string" },
               "format": { "enum": ["url", "email", "number"] },
-              "when": { "$ref": "#/$defs/when" }
+              "when": { "$ref": "#/$defs/when" },
+              "shared": { "$ref": "#/$defs/shared" }
             }
           }
         },
@@ -93,7 +135,8 @@
             "properties": {
               "id": { "$ref": "#/$defs/fieldID" },
               "required": { "type": "boolean" },
-              "when": { "$ref": "#/$defs/when" }
+              "when": { "$ref": "#/$defs/when" },
+              "shared": { "$ref": "#/$defs/shared" }
             },
             "not": { "required": ["default"] }
           }
@@ -105,7 +148,8 @@
             "properties": {
               "id": { "$ref": "#/$defs/fieldID" },
               "default": { "type": "boolean" },
-              "when": { "$ref": "#/$defs/when" }
+              "when": { "$ref": "#/$defs/when" },
+              "shared": { "$ref": "#/$defs/shared" }
             }
           }
         },
@@ -115,21 +159,25 @@
             "required": ["id", "options"],
             "properties": {
               "id": { "$ref": "#/$defs/fieldID" },
-              "options": {
-                "type": "array",
-                "minItems": 2,
-                "maxItems": 50,
-                "items": {
-                  "type": "object",
-                  "required": ["value", "title"],
-                  "properties": {
-                    "value": { "type": "string", "minLength": 1, "maxLength": 64 },
-                    "title": { "$ref": "#/$defs/title" }
-                  }
-                }
-              },
+              "options": { "type": "array", "minItems": 2, "maxItems": 50, "items": { "$ref": "#/$defs/option" } },
               "default": { "type": "string" },
-              "when": { "$ref": "#/$defs/when" }
+              "when": { "$ref": "#/$defs/when" },
+              "shared": { "$ref": "#/$defs/shared" }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "multi" } } },
+          "then": {
+            "required": ["id", "options"],
+            "properties": {
+              "id": { "$ref": "#/$defs/fieldID" },
+              "options": { "type": "array", "minItems": 2, "maxItems": 100, "items": { "$ref": "#/$defs/option" } },
+              "default": { "type": "array", "uniqueItems": true, "items": { "type": "string" } },
+              "separator": { "type": "string", "minLength": 1, "maxLength": 8 },
+              "required": { "type": "boolean" },
+              "when": { "$ref": "#/$defs/when" },
+              "shared": { "$ref": "#/$defs/shared" }
             }
           }
         },
@@ -142,7 +190,8 @@
               "url": { "type": "string", "pattern": "^https://[^\\s]*\\{\\{callback\\}\\}[^\\s]*$" },
               "param": { "type": "string", "pattern": "^[A-Za-z0-9_.-]{1,64}$" },
               "required": { "type": "boolean" },
-              "when": { "$ref": "#/$defs/when" }
+              "when": { "$ref": "#/$defs/when" },
+              "shared": { "$ref": "#/$defs/shared" }
             }
           }
         },
@@ -201,11 +250,26 @@
               "config": {
                 "type": "object",
                 "propertyNames": { "pattern": "^[A-Za-z0-9_.-]{1,64}$" },
-                "additionalProperties": { "type": ["string", "boolean", "integer"] }
+                "additionalProperties": { "$ref": "#/$defs/configValue" }
+              },
+              "encoding": {
+                "enum": ["sdk", "pipe", "base64", "post"],
+                "description": "How config becomes the installed URL. Default sdk."
+              },
+              "post": {
+                "type": "object",
+                "required": ["url", "field"],
+                "properties": {
+                  "url": { "$ref": "#/$defs/httpsURL" },
+                  "field": { "type": "string", "pattern": "^[A-Za-z0-9_.-]{1,64}$" }
+                },
+                "description": "With encoding post: where to POST the config JSON and which reply field holds the path to install."
               }
             },
             "if": { "required": ["config"] },
-            "then": { "properties": { "url": { "pattern": "/manifest\\.json$" } } }
+            "then": { "properties": { "url": { "pattern": "/manifest\\.json$" } } },
+            "dependentRequired": { "post": ["config"] },
+            "allOf": [{ "if": { "required": ["encoding"], "properties": { "encoding": { "const": "post" } } }, "then": { "required": ["post"] } }]
           }
         },
         {
