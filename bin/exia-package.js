@@ -89,7 +89,7 @@ function parseOptions(args, pkg) {
     if (args[i] === '--set') {
       const [id, ...rest] = (args[++i] ?? '').split('=');
       const value = rest.join('=');
-      values[id] = types.get(id) === 'toggle' ? value === 'true' : value;
+      values[id] = types.get(id) === 'toggle' ? value === 'true' : types.get(id) === 'multi' ? value.split(',').filter(Boolean) : value;
     } else if (args[i] === '--off') {
       enabled[Number(args[++i])] = false;
     }

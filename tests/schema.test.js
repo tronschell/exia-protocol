@@ -22,7 +22,7 @@ for (const vector of read('./vectors.json').vectors) {
 // Fixtures whose rule the schema can express (the rest are validator-only, see SPEC.md section 8).
 const schemaRules = ['missing id', 'newer protocol', 'id not reverse-DNS', 'bad version', 'title too long', 'description on two lines',
   'no items', 'unknown item type', 'icon over http', 'reserved callback id', 'addon url without manifest.json', 'config with a templated url end',
-  'config value is an object', 'secret with a default', 'choice with one option', 'login without callback', 'duplicate extension ids',
+  'nested config in protocol 1', 'secret with a default', 'choice with one option', 'login without callback', 'duplicate extension ids',
   'kitsu with a key', 'tmdb first', 'metadata with nothing to set'];
 
 for (const fixture of read('./invalid.json').filter((f) => schemaRules.includes(f.name))) {

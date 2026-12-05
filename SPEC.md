@@ -1,4 +1,4 @@
-# Exia Package Protocol, version 1
+# Exia Package Protocol, version 2
 
 An Exia package is one JSON file, `exia.json`, that tells Exia what to install and which questions to ask
 first. Exia draws every screen itself with its own controls, so a package only describes the setup. It never
@@ -32,7 +32,7 @@ The words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
 
 | Property      | Type    | Required | Rules |
 | ------------- | ------- | -------- | ----- |
-| `exia`        | integer | yes      | The protocol version. This document defines `1`. |
+| `exia`        | integer | yes      | The protocol version: `1` or `2`. A package that uses anything marked *(2)* in this document MUST declare `2`; otherwise `1`. |
 | `id`          | string  | yes      | Reverse-DNS, lowercase: `org.example.starter`. At most 100 characters. Exia uses it to tell an update from a new package. |
 | `name`        | string  | yes      | 1 to 40 characters. |
 | `description` | string  | no       | 1 to 80 characters, one line. |
@@ -76,7 +76,9 @@ repository at install time, or the install fails.
 | Property | Type   | Required | Rules |
 | -------- | ------ | -------- | ----- |
 | `url`    | string | yes      | The addon's manifest URL, ending in `/manifest.json`. Templates allowed. |
-| `config` | object | no       | Settings for addons built on the Stremio addon SDK. Keys are 1 to 64 of `A-Z a-z 0-9 _ . -`; values are strings, booleans or integers. String values may hold templates. |
+| `config` | object | no       | The addon's settings. Keys are 1 to 64 of `A-Z a-z 0-9 _ . -`; values are strings, booleans or integers, and *(2)* lists and objects of those (2.2.2). String values may hold templates. |
+| `encoding` | string | no     | *(2)* How `config` becomes the installed URL: `sdk` (default), `pipe`, `base64` or `post` (2.2.1). Only with `config`. |
+| `post`   | object | with `post` | *(2)* `{ "url": "https://…", "field": "…" }`: where to send the config and which field of the reply to install (2.2.1). |
 | `probe`  | string | no     | An `https` manifest URL without templates, checked while `url` still waits for answers (2.5). Usually the addon's plain manifest: `https://addon.example.com/manifest.json`. |
 
 With `config`, `url` MUST end in `/manifest.json`, and the client installs the SDK's configured URL:
@@ -85,8 +87,34 @@ With `config`, `url` MUST end in `/manifest.json`, and the client installs the S
 <url without /manifest.json>/<encodeURIComponent(JSON of config)>/manifest.json
 ```
 
-The JSON has its keys sorted, no whitespace, and `/` left unescaped. Entries whose value renders to an
-empty string are left out. When `config` is empty after that, `url` is installed as it is.
+The JSON has its keys sorted (at every level), no whitespace, and `/` left unescaped. Entries whose value
+renders to an empty string or an empty list are left out, objects left empty are left out, and so are `$when`
+entries whose condition fails (2.2.2). When `config` is empty after that, `url` is installed as it is.
+
+#### 2.2.1 Encodings *(2)*
+
+Addons that aren't built on the SDK read their settings in other shapes. `encoding` names the shape, where `base`
+is `url` without `/manifest.json` and the JSON is compact, with keys in the order the package writes them:
+
+| `encoding` | Installed URL |
+| ---------- | ------------- |
+| `sdk`      | `<base>/<encodeURIComponent(JSON, keys sorted)>/manifest.json`, as above. |
+| `pipe`     | `<base>/<key>=<value>\|<key>=<value>/manifest.json`, entries in package order, lists joined with `,`, each value percent-encoded except `,`. Only strings, booleans, integers and lists of those. (Torrentio and addons like it.) |
+| `base64`   | `<base>/<standard base64, with padding, of the JSON's UTF-8 bytes>/manifest.json`. (Comet and addons like it.) |
+| `post`     | The client sends the JSON as `POST <post.url>` with `Content-Type: application/json`, reads the string at `post.field` in the JSON reply, and installs `<base>/<that string>/manifest.json`. A failed request fails the install of that item. (MediaFusion and addons like it.) |
+
+#### 2.2.2 Lists, objects and `$when` *(2)*
+
+`config` values may be lists and objects, nested at most four levels deep, with templates in any string. An object
+with exactly the keys `$when` and `$value` stands for `$value` while the `$when` condition holds (as in 3.2, naming
+any `toggle`, `choice` or `multi` field the item can use) and is left out otherwise:
+
+```json
+"config": {
+  "streaming_provider": { "$when": { "debrid": ["realdebrid", "torbox"] }, "$value": { "service": "{{debrid}}", "token": "{{realdebrid}}{{torbox}}" } },
+  "languages": "{{languages}}"
+}
+```
 
 A `url` that is a template alone (`"{{addonURL}}"`, naming a `text` field with `"format": "url"`) lets the
 person paste a personal addon link.
@@ -145,13 +173,15 @@ reserved.
 | `secret` | A hidden text field | string | `required` |
 | `toggle` | A switch | boolean | `default` (boolean, default `false`) |
 | `choice` | A menu | string | `options` (required), `default` (one of the option values; default the first) |
+| `multi`  | *(2)* A list where several options can be on | list of strings, in option order | `options` (required, 2 to 100), `default` (list of option values; default none), `separator` (1 to 8 characters; default `,`), `required` (at least one on) |
 | `login`  | A sign-in button | string | `url` (required), `param`, `required` |
 | `link`   | A row that opens a web page | none | `url` (required) |
 
-Every field may have `when` (3.2).
+Every field may have `when` (3.2), and every field except `link` may have `shared` (3.3).
 
-`choice` options are objects `{ "value": "en", "title": "English" }`, 2 to 50 of them, with unique values
-of 1 to 64 characters.
+`choice` and `multi` options are objects `{ "value": "en", "title": "English" }`, with unique values of 1 to 64
+characters (`choice`: 2 to 50 of them). An option may also have `shared` (3.3): what it stands for when its field
+is shared.
 
 `format` sets the keyboard and checks the answer: `url` must be an `http` or `https` URL, `email` must
 contain `@`, `number` must be digits.
@@ -179,9 +209,41 @@ The token is the field's value. Exia opens the page in the system's web sign-in 
 { "type": "secret", "id": "apiKey", "title": "API Key", "required": true, "when": { "plan": ["pro", "team"] } }
 ```
 
-Each key names a `toggle` or `choice` field declared earlier in the same scope (the package fields, then
-the item's own fields). The value is a boolean for a toggle, and a string or a list of strings for a choice.
-Every key must match. A hidden field is not required, and its value is empty (`""` or `false`).
+Each key names a `toggle`, `choice` or *(2)* `multi` field declared earlier in the same scope (the package
+fields, then the item's own fields). The value is a boolean for a toggle, and a string or a list of strings for
+a choice or a multi. A choice matches when its value is listed; a multi matches when any listed value is on.
+Every key must match. A hidden field is not required, and its value is empty (`""`, `false` or no options on).
+
+### 3.3 `shared`
+
+Some answers belong to the person rather than to one package: their debrid service and key, their languages,
+whether CAM and TS copies are hidden. A field with `shared` stands for one of Exia's own settings. Exia fills it in
+from that setting, saves the answer back to it, and when several packages are set up together (7.1) asks it once
+for all of them.
+
+| `shared` | Field type | Exia setting | Option `shared` values |
+| -------- | ---------- | ------------ | ---------------------- |
+| `debrid.service` | `choice` | The debrid service | `none`, `realdebrid`, `torbox`, `alldebrid`, `premiumize`, `debridlink`, `offcloud`, `easydebrid`, `putio` |
+| `debrid.<service>` | `secret` | That service's key, e.g. `debrid.realdebrid` | |
+| `languages` | `multi` | Preferred languages | ISO 639-1 codes: `en`, `ja`, `es` |
+| `hide-cam` | `toggle` | Hide CAM and TS copies | |
+
+An option's `shared` defaults to its `value`, so an addon that calls Real-Debrid `realdebrid` needs nothing extra,
+and one that calls "no debrid" `torrent` writes `{ "value": "torrent", "title": "None", "shared": "none" }`.
+A package asks each shared setting at most once. A `shared` value Exia doesn't know makes a plain field. One
+`secret` field per service, each with `when` on the service field, keeps every key in its own place:
+
+```json
+{ "type": "choice", "id": "debrid", "title": "Debrid Service", "shared": "debrid.service",
+  "options": [{ "value": "none", "title": "None" }, { "value": "realdebrid", "title": "Real-Debrid" }, { "value": "torbox", "title": "TorBox" }] },
+{ "type": "secret", "id": "realdebrid", "title": "Real-Debrid Key", "shared": "debrid.realdebrid", "required": true, "when": { "debrid": "realdebrid" } },
+{ "type": "secret", "id": "torbox", "title": "TorBox Key", "shared": "debrid.torbox", "required": true, "when": { "debrid": "torbox" } }
+```
+
+### 3.4 Order
+
+List fields from most used to least. Exia shows the first five visible fields of an item that aren't shared, and
+the rest behind Show All. A required field is always shown.
 
 ## 4. Templates
 
@@ -192,8 +254,9 @@ can use the package fields and its own fields.
   template alone is inserted as it is; that template must name a `text` field with `"format": "url"`.
 - In `key` and `config`, it is inserted as it is.
 - A `config` value that is exactly one template (`"{{hd}}"`) takes the field's type, so a toggle gives
-  `true` or `false`.
-- Booleans in text become `true` or `false`.
+  `true` or `false` and *(2)* a multi gives a list (joined with its `separator` in `pipe`).
+- Booleans in text become `true` or `false`. *(2)* A multi in text becomes its values joined with its
+  `separator`; in `url` each value is percent-encoded and the separator kept.
 
 `{{callback}}` is only allowed in a `login` field's `url`.
 
@@ -229,8 +292,25 @@ use `https`.
 projectexia://add?url=<percent-encoded exia.json URL>
 ```
 
-`exia://add?url=…` works too. Custom schemes are stripped from many sites (GitHub READMEs among them), so
-the Install in Exia button links to a web page that opens the app:
+`exia://add?url=…` works too.
+
+### 7.1 Several sources and a title
+
+```
+https://projectexia.com/open/add?url=<p1>&url=<p2>&title=<kind>:<provider>:<id>&name=<name>
+```
+
+`url` may repeat: the packages or sources to set up, in the order to try them. Exia asks one setup sheet for all
+of them, with shared fields (3.3) asked once, keeps any that are already installed as they are, and puts them in
+that order. Older apps read only the first `url`. `title` (`movie`, `tv`, `manga` or `book`, then a provider and
+its id, such as `movie:com.linvo.cinemeta:tt2278388` or `manga:anilist:30642`) adds that title to the person's
+Library after the install and opens it; `season` and `episode`, or `chapter`, open that episode or chapter.
+`projectexia://add?…` takes the same query. On a device without Exia, the projectexia.com page shows how to get it.
+
+### 7.2 The install page
+
+Custom schemes are stripped from many sites (GitHub READMEs among them), so the Install in Exia button links to a
+web page that opens the app:
 
 ```
 https://tronschell.github.io/exia-protocol/install/?url=<percent-encoded exia.json URL>
@@ -248,7 +328,14 @@ express are:
 - `when` names an earlier `toggle` or `choice` in scope, with values it can take;
 - a `choice` default is one of its options, and option values are unique;
 - `ids` has no duplicates;
-- a `metadata` item has `key` or `first`, and only where the provider allows it.
+- a `metadata` item has `key` or `first`, and only where the provider allows it;
+- *(2)* a `multi` default lists only its options, once each;
+- *(2)* `$when` in `config` names fields the item can use, with values they can take;
+- *(2)* `post` is there exactly when `encoding` is `post`; `pipe` config holds no objects;
+- *(2)* a known `shared` value is on the right field type, at most once per package, and a `debrid.service`
+  field's options stand for known services;
+- `exia` is `2` when the package uses a `multi` field, `encoding` other than `sdk`, lists or objects in `config`,
+  or `$when`.
 
 The reference validator in [`src/`](src/) checks all of it.
 
@@ -259,6 +346,9 @@ The reference validator in [`src/`](src/) checks all of it.
 - Removing something, making it required, or changing what an existing property means raises `exia` to
   the next integer. Clients refuse packages with a higher `exia` than they support.
 - A package's own updates keep its `id` and raise its `version`.
+- Version 2 adds `multi`, encodings, nested config and `$when`, which version 1 clients can't read safely, so a
+  package using them declares `exia: 2` and version 1 clients refuse it with an update message. `shared` and
+  option `shared` are ignored safely, so a package that only adds them can stay at `1`.
 
 Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
