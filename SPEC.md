@@ -294,18 +294,17 @@ projectexia://add?url=<percent-encoded exia.json URL>
 
 `exia://add?url=…` works too.
 
-### 7.1 Several sources and a title
+### 7.1 Several sources
 
 ```
-https://projectexia.com/open/add?url=<p1>&url=<p2>&title=<kind>:<provider>:<id>&name=<name>
+https://projectexia.com/open/add?url=<p1>&url=<p2>
 ```
 
 `url` may repeat: the packages or sources to set up, in the order to try them. Exia asks one setup sheet for all
-of them, with shared fields (3.3) asked once, keeps any that are already installed as they are, and puts them in
-that order. Older apps read only the first `url`. `title` (`movie`, `tv`, `manga` or `book`, then a provider and
-its id, such as `movie:com.linvo.cinemeta:tt2278388` or `manga:anilist:30642`) adds that title to the person's
-Library after the install and opens it; `season` and `episode`, or `chapter`, open that episode or chapter.
-`projectexia://add?…` takes the same query. On a device without Exia, the projectexia.com page shows how to get it.
+of them, with shared fields (3.3) asked once, keeps any that are already installed as they are, puts them in
+that order, then opens Settings › Sources. Older apps read only the first `url`. A link carries only sources,
+never a title. `projectexia://add?…` takes the same query. On a device without Exia, the projectexia.com page
+shows how to get it.
 
 ### 7.2 The install page
 
