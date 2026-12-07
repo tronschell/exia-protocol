@@ -12,7 +12,7 @@ Changes to the protocol (SPEC.md) and the `exia-package` tools. Protocol version
   together. Allowed in version 1 packages too.
 - Addon `encoding`: `pipe` (Torrentio), `base64` (Comet) and `post` (MediaFusion) besides the SDK's.
 - Lists, objects and `$when` in addon `config`.
-- Install links with several `url`s, in the order to try them, plus `title`, `season`, `episode` and `chapter`.
+- Install links with several `url`s, in the order to try them. After setup Exia opens Settings › Sources.
 - `render()` returns the request to make for `post` addons, and `finish()` makes it; `validate()` checks the new
   rules and says when a package needs `"exia": 2`.
 
