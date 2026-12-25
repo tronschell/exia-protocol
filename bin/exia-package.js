@@ -102,7 +102,7 @@ async function reachable(urls) {
     try {
       const response = await fetch(url, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(10_000) });
       if (response.ok) {
-        await response.json();
+        if (!/\/index\.pb$/i.test(url)) await response.json();
         return { ok: true, url };
       }
     } catch {
