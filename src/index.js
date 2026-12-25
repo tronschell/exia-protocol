@@ -699,7 +699,7 @@ export function probes(pkg, options) {
     if (!item.probe) return null;
     if (item.type === 'addon') return [item.probe];
     const url = item.probe.replace(/\/+$/, '');
-    if (/\.json$/i.test(url)) return [url];
+    if (/(\.json|\/index\.pb)$/i.test(url)) return [url];
     return [`${url}/index.min.json`, `${url}/versioning.json`];
   });
 }

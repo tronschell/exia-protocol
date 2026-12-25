@@ -13,6 +13,7 @@ Changes to the protocol (SPEC.md) and the `exia-package` tools. Protocol version
 - Addon `encoding`: `pipe` (Torrentio), `base64` (Comet) and `post` (MediaFusion) besides the SDK's.
 - Lists, objects and `$when` in addon `config`.
 - Install links with several `url`s, in the order to try them. After setup Exia opens Settings › Sources.
+- Mihon repositories by their `index.pb` link: its reachable status is checked at that link.
 - `render()` returns the request to make for `post` addons, and `finish()` makes it; `validate()` checks the new
   rules and says when a package needs `"exia": 2`.
 

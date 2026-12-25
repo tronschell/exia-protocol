@@ -64,7 +64,7 @@ An item that is switched off installs nothing, and its fields are not shown.
 
 | Property | Type            | Required | Rules |
 | -------- | --------------- | -------- | ----- |
-| `url`    | string          | yes      | The repository's URL: its base, or its `index.min.json` (Aidoku) or `versioning.json` (Paperback). Templates allowed (section 4). |
+| `url`    | string          | yes      | The repository's URL: its base, or its `index.min.json` (Aidoku), `versioning.json` (Paperback) or `index.pb` (Mihon). Templates allowed (section 4). |
 | `ids`    | array of string | no       | Extension ids to install from the repository. Without `ids`, only the repository is added and the person picks extensions later. |
 | `probe`  | string          | no       | An `https` URL without templates, checked while `url` still waits for answers (2.5). |
 
@@ -147,7 +147,7 @@ The client shows the first of these that loads:
 
 Before installing, the client checks each item and shows whether it's reachable:
 
-- `repository`: the repository index loads (`index.min.json` or `versioning.json`).
+- `repository`: the repository index loads (`index.min.json`, `versioning.json` or `index.pb`).
 - `addon`: the manifest loads. With `config`, the plain `url` is checked.
 - `metadata`: no check.
 
